@@ -52,7 +52,7 @@ const TONE_CLASS: Record<Tone, string> = {
 };
 
 /**
- * One patient's page, in Telugu with English underneath. Shows only this
+ * One patient's page, in English with Telugu underneath. Shows only this
  * token: the server never sends another patient's name or phone here.
  */
 export function PatientView({
@@ -96,30 +96,30 @@ export function PatientView({
         <div className="slip">
           <p className="muted text-sm font-semibold">{state.clinic.name}</p>
           <p className="muted mt-3 text-sm">
-            <span className="te">{te.yourToken}</span> / {en.yourToken}
+            {en.yourToken} / <span className="te">{te.yourToken}</span>
           </p>
           <p className="num text-[5.5rem] text-[#d4372b]" data-testid="patient-number">
             {state.token.number}
           </p>
           <p className="muted text-sm">
-            {state.doctor.name}, <span className="te">{te.room(state.doctor.room)}</span> /{" "}
-            {en.room(state.doctor.room)}
+            {state.doctor.name}, {en.room(state.doctor.room)} /{" "}
+            <span className="te">{te.room(state.doctor.room)}</span>
             {state.token.name ? `, ${state.token.name}` : ""}
           </p>
           <div className="slip-tear" />
           <div aria-live="polite" data-testid="patient-status" data-state={message.key}>
-            <p className={`te text-xl font-bold ${TONE_CLASS[message.tone]}`}>{message.te}</p>
-            <p className={`font-bold ${TONE_CLASS[message.tone]}`}>{message.en}</p>
+            <p className={`text-xl font-bold ${TONE_CLASS[message.tone]}`}>{message.en}</p>
+            <p className={`te font-bold ${TONE_CLASS[message.tone]}`}>{message.te}</p>
             {waiting && state.wait && !onBreak && state.ahead > 0 && (
               <p className="muted mt-2" data-testid="patient-wait">
+                <span className="block">{en.waitRange(state.wait.min, state.wait.max)}</span>
                 <span className="te block">{te.waitRange(state.wait.min, state.wait.max)}</span>
-                {en.waitRange(state.wait.min, state.wait.max)}
               </p>
             )}
             {onBreak && (
               <p className="mt-2 rounded-lg bg-[#fff1cf] p-2 text-sm font-semibold text-[#7a5400]">
+                <span className="block">{en.onBreak}</span>
                 <span className="te block">{te.onBreak}</span>
-                {en.onBreak}
               </p>
             )}
           </div>
@@ -131,8 +131,8 @@ export function PatientView({
               disabled={telling}
               data-testid="tell-desk"
             >
-              <span className="te">{te.tellDesk}</span>
-              <span className="text-sm font-semibold">{en.tellDesk}</span>
+              <span>{en.tellDesk}</span>
+              <span className="te text-sm font-semibold">{te.tellDesk}</span>
             </button>
           )}
           {error && (
@@ -146,8 +146,8 @@ export function PatientView({
       {waiting && state.nowServing !== null && (
         <p className="flex items-baseline justify-between gap-3 rounded-xl border border-line px-4 py-3">
           <span>
-            <span className="te block text-sm">{te.nowServing}</span>
-            <span className="text-sm text-mute">{en.nowServing}</span>
+            <span className="block text-sm">{en.nowServing}</span>
+            <span className="te block text-sm text-mute">{te.nowServing}</span>
           </span>
           <span className="num text-4xl" data-testid="patient-now">
             {state.nowServing}
@@ -166,17 +166,17 @@ export function PatientView({
             if (ok) window.setTimeout(playChime, 60);
           }}
         >
-          <span className="te">{soundOn ? te.soundIsOn : te.soundOn}</span>
-          <span className="text-sm font-semibold text-mute">{soundOn ? en.soundIsOn : en.soundOn}</span>
+          <span>{soundOn ? en.soundIsOn : en.soundOn}</span>
+          <span className="te text-sm font-semibold text-mute">{soundOn ? te.soundIsOn : te.soundOn}</span>
         </button>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-mute">
         <p>
+          <span className="block">{en.updatesItself}</span>
           <span className="te block">{te.updatesItself}</span>
-          {en.updatesItself}
         </p>
-        {status && <ConnectionNote status={status} telugu />}
+        {status && <ConnectionNote status={status} telugu englishFirst />}
       </div>
     </div>
   );

@@ -11,10 +11,13 @@ import { te } from "@/i18n/te";
 export function ConnectionNote({
   status,
   telugu = false,
+  englishFirst = false,
   className = "",
 }: {
   status: LiveStatus;
   telugu?: boolean;
+  /** The patient page puts English first; the TV puts Telugu first. */
+  englishFirst?: boolean;
   className?: string;
 }) {
   const [now, setNow] = useState<number | null>(null);
@@ -43,8 +46,9 @@ export function ConnectionNote({
     >
       <span aria-hidden className="pulse size-2 shrink-0 rounded-full bg-current" />
       <span>
-        {telugu && <span className="te block">{te.reconnecting(seconds)}</span>}
+        {telugu && !englishFirst && <span className="te block">{te.reconnecting(seconds)}</span>}
         <span className="block">{en.reconnecting(seconds)}</span>
+        {telugu && englishFirst && <span className="te block">{te.reconnecting(seconds)}</span>}
       </span>
     </span>
   );
