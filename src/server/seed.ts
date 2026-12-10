@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { clinics, doctors, sessions, tokens } from "../../db/schema";
-import type { Db, Tx } from "./db";
+import { transact, type Db, type Tx } from "./db";
 import { newPublicId } from "./ids";
 
 export const SHARED_CLINIC_SLUG = "sri-sai";
@@ -124,7 +124,7 @@ async function createSeededClinic(
 /** A private clinic for one /demo visitor, so two visitors never share a queue. */
 export async function createDemoClinic(db: Db): Promise<string> {
   const slug = `demo-${newPublicId().replace(/[^a-z0-9]/gi, "").slice(0, 10).toLowerCase()}`;
-  await db.transaction((tx) =>
+  await transact(db, (tx) =>
     createSeededClinic(tx, { slug, name: SHARED_CLINIC_NAME, isDemo: true }),
   );
   return slug;
@@ -141,7 +141,7 @@ export function seedShapeFor(sort: number) {
  * and safe to run at any time.
  */
 export async function resetDemoData(db: Db): Promise<{ removedDemoClinics: number }> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     // Serialise concurrent resets (and first-visit seeding) on one advisory lock.
     await tx.execute(sql`select pg_advisory_xact_lock(712004)`);
     const stale = await tx
@@ -201,7 +201,7 @@ export async function ensureSharedClinic(db: Db): Promise<void> {
     .from(clinics)
     .where(eq(clinics.slug, SHARED_CLINIC_SLUG));
   if (existing) return;
-  await db.transaction(async (tx) => {
+  await transact(db, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(712004)`);
     const [again] = await tx
       .select({ id: clinics.id })

@@ -7,7 +7,7 @@ import type {
   StaffToken,
 } from "../lib/queue-view";
 import { toPatientState } from "../lib/queue-view";
-import type { Db, Tx } from "./db";
+import { transact, type Db, type Tx } from "./db";
 import { newPublicId } from "./ids";
 import {
   SHARED_CLINIC_SLUG,
@@ -71,7 +71,7 @@ async function ensureTodaySessions(
   doctorIds: { id: string; sort: number }[],
   date: string,
 ): Promise<void> {
-  await db.transaction(async (tx) => {
+  await transact(db, async (tx) => {
     // Lock the clinic row so two requests at 00:00 don't both roll over.
     await tx.select({ id: clinics.id }).from(clinics).where(eq(clinics.id, clinic.id)).for("update");
     const ids = doctorIds.map((d) => d.id);
@@ -231,7 +231,7 @@ async function withLockedSession<T>(
   sessionId: string,
   work: (tx: Tx, session: typeof sessions.$inferSelect) => Promise<T>,
 ): Promise<T> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     const [session] = await tx
       .select()
       .from(sessions)
@@ -402,7 +402,7 @@ export async function startNewSession(db: Db, clinic: string, sessionId: string)
 
 /** Public: a skipped patient tells the desk they are back. Idempotent. */
 export async function requestBack(db: Db, publicId: string): Promise<boolean> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     const [row] = await tx
       .select({ id: tokens.id, status: tokens.status, clinicId: doctors.clinicId })
       .from(tokens)
