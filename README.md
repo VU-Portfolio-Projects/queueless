@@ -2,13 +2,13 @@
 
 A live token queue for walk-in clinics: the receptionist issues a token in two taps, the waiting-room TV calls it out, and each patient follows their place in line on their own phone, with no app and no login.
 
-**Live demo:** https://queueless-clinic.netlify.app
+**Live demo:** https://queueless.vercel.app
 
 Press **Try the demo**. There is nothing to sign up for: you get a private sample clinic ("Sri Sai Clinic", two doctors, a morning's worth of tokens) that only you can change. To see the staff screens on their own, use **Staff sign-in** and pick a role; there are no passwords. Every clinic, doctor and patient name is sample data.
 
 ## 60-second demo
 
-1. Open [/demo](https://queueless-clinic.netlify.app/demo) on a laptop: front desk, waiting-room TV and a patient's phone, side by side.
+1. Open [/demo](https://queueless.vercel.app/demo) on a laptop: front desk, waiting-room TV and a patient's phone, side by side.
 2. Press **Issue token**. A slip with a QR code appears and the TV's "up next" row grows.
 3. Scan the slip's QR with a phone. The patient's live page opens, no login.
 4. Press **Call next**. The TV number rolls and the phone updates within a beat.
@@ -22,7 +22,7 @@ QueueLess asks nothing of the patient. Scan the QR on the slip and a page shows 
 
 ## Key decisions and why
 
-**Polling, not websockets.** Screens stay in step by polling. Each one asks a small JSON endpoint "anything newer than version 41?" about every 2 seconds while its tab is visible. Every write bumps a version number on the clinic row inside its transaction, so the usual answer is a few bytes (`{"version":41,"unchanged":true}`) from one indexed read. When the version moves, the screen downloads the queue again. This app runs on Netlify functions with Netlify Database (Postgres), which has no push channel, and a clinic queue changes a few times a minute. Two seconds is inside "a beat" for a waiting room, it survives flaky mobile data without reconnect logic, and it needs no extra service. The cost is honest: up to 2 seconds of lag on other devices, and steady request volume while tabs are open.
+**Polling, not websockets.** Screens stay in step by polling. Each one asks a small JSON endpoint "anything newer than version 41?" about every 2 seconds while its tab is visible. Every write bumps a version number on the clinic row inside its transaction, so the usual answer is a few bytes (`{"version":41,"unchanged":true}`) from one indexed read. When the version moves, the screen downloads the queue again. This app runs on Vercel Functions with a Neon Postgres database, which has no push channel of its own, and a clinic queue changes a few times a minute. Two seconds is inside "a beat" for a waiting room, it survives flaky mobile data without reconnect logic, and it needs no extra service. The cost is honest: up to 2 seconds of lag on other devices, and steady request volume while tabs are open.
 
 **Instant inside one browser.** The screen that pressed the button does not wait for a poll: the Server Action returns the fresh queue and it is drawn at once (and before that, `useOptimistic` draws the expected result). Other tabs in the same browser get a `BroadcastChannel` ping and refetch immediately. That is why `/demo` feels immediate. Other devices catch up on their next poll.
 
@@ -36,7 +36,7 @@ QueueLess asks nothing of the patient. Scan the QR on the slip and a page shows 
 
 **No accounts.** A founder checking a portfolio link should not meet a signup form. Sign-in is one click that sets a signed (HMAC-SHA256), http-only cookie holding a role per clinic. `proxy.ts` turns away requests for staff pages without the role, and every Server Action and the staff feed check the cookie again, since a proxy alone is not authorisation.
 
-**Each demo visitor gets their own clinic.** `/demo` creates a seeded clinic per visitor, so two people trying it at once do not fight over one queue. A scheduled function deletes demo clinics after a day and restores the shared sample clinic every night.
+**Each demo visitor gets their own clinic.** `/demo` creates a seeded clinic per visitor, so two people trying it at once do not fight over one queue. A Vercel schedule runs a private function at 02:00 India time every night that deletes demo clinics older than a day and restores the shared sample clinic.
 
 **Waits are ranges.** The estimate is people ahead multiplied by the rolling average of the last 10 consults, widened into a range and snapped to 5 minutes ("about 20 to 45 min"). An exact minute would be a lie. During a doctor's break the estimate is replaced by "wait time paused".
 
@@ -63,14 +63,14 @@ QueueLess asks nothing of the patient. Scan the QR on the slip and a page shows 
       | Server Action                | GET state?v=41           | GET tokens/[id]?v=41
       v                              v                          v
  +------------------------------------------------------------------------+
- |  Next.js on Netlify                                                    |
+ |  Next.js on Vercel                                                     |
  |  Zod -> role check -> transaction:                                     |
  |    lock session row -> change tokens -> clinics.version + 1            |
  |  feeds: version unchanged -> {"unchanged":true}                        |
  |         version moved     -> staff view -> TV / patient projection     |
  +------------------------------------------------------------------------+
                                    |
-                     Netlify Database (Postgres, Drizzle)
+                     Neon Postgres (Drizzle, node-postgres)
           clinics -< doctors -< sessions -< tokens
 ```
 
@@ -87,7 +87,7 @@ tokens    (id, session_id, number, public_id, status: waiting|called|in_consult|
 
 A session is one doctor's queue for one day in the clinic's timezone. The first read after midnight closes yesterday's session and opens a new one numbered from 1. Closing the day and starting again also makes a new session.
 
-Stack: Next.js 16 (App Router, Cache Components, Server Actions, `proxy.ts`), React 19, TypeScript strict, Tailwind 4, Zod, Drizzle on Netlify Database, Vitest, Playwright.
+Stack: Next.js 16 (App Router, Cache Components, Server Actions, `proxy.ts`), React 19, TypeScript strict, Tailwind 4, Zod, Drizzle with `pg` on Neon Postgres, hosted on Vercel (Fluid Compute, a Vercel schedule for the nightly reset), Vitest, Playwright.
 
 ## UX details worth noticing
 
@@ -112,32 +112,34 @@ Stack: Next.js 16 (App Router, Cache Components, Server Actions, `proxy.ts`), Re
 
 ## Run locally
 
-Needs Node 20 or newer, pnpm, and the Netlify CLI (`npm i -g netlify-cli`), which provides the local database.
+Needs Node 20 or newer, pnpm and Docker (for a local Postgres).
 
 ```bash
 pnpm install
-cp .env.example .env.local        # then set SESSION_SECRET to any random 32+ characters
-netlify database migrations apply # creates the tables in the local database
-netlify dev                       # http://localhost:8888
+docker run -d --name queueless-pg -e POSTGRES_PASSWORD=local -e POSTGRES_DB=queueless -p 127.0.0.1:5441:5432 postgres:17
+cp .env.example .env.development.local   # set SESSION_SECRET to any random 32+ characters
+cp .env.development.local .env.production.local
+node --env-file=.env.development.local node_modules/drizzle-kit/bin.cjs migrate   # creates the tables
+pnpm dev                                  # http://localhost:3000
 ```
 
-The sample clinic seeds itself on first visit.
+The sample clinic seeds itself on first visit. Migrations are plain SQL in `drizzle/`; `pnpm db:migrate` applies them to whatever `DATABASE_URL` is set in the shell.
 
 ```bash
-pnpm check        # lint, typecheck, unit tests, Playwright (starts netlify dev if it isn't running)
+pnpm check        # lint, typecheck, unit tests, production build, Playwright against next start
 pnpm test:live    # the same Playwright tests against the deployed site
 ```
 
-One thing to know about local development: the local Netlify database is PGlite, a single Postgres session shared by all connections, so row locks cannot be exercised there. `src/server/db.ts` runs local transactions one at a time to compensate. The concurrency test (`e2e/edge-cases.spec.ts`) only proves the row lock when run against the deployed site.
+`tests/concurrency.db.test.ts` runs against the real Postgres: twenty token issues at the same instant on one session must come back as twenty consecutive numbers, and five requests with the same idempotency key must make one token. Without the `FOR UPDATE` on the session row it fails with a duplicate-number error.
 
-Deploy:
+## Deploy (Vercel)
+
+The Vercel project gets `DATABASE_URL` from the Neon integration. `SESSION_SECRET` is set once per environment with `vercel env add SESSION_SECRET production` (and `preview`, `development`). Pushing to GitHub does not deploy.
 
 ```bash
-netlify env:set SESSION_SECRET <random> --secret   # once
-netlify deploy --build --prod                      # applies pending migrations, then deploys
+vercel env pull .env.local --yes
+node --env-file=.env.local node_modules/drizzle-kit/bin.cjs migrate   # production migrations, from the laptop
+vercel deploy --prod
 ```
 
-Two things that bite when deploying from Windows:
-
-- Stop `netlify dev` first. The build renames `.next`, which fails while the dev server holds it open ("Failed publishing static content").
-- `@netlify/plugin-nextjs` is pinned in devDependencies with a one-line patch (`patches/`). Without it the adapter cannot bundle `proxy.ts` on Windows: it registers modules under `/C:/...` and looks them up under `C:/...` ("Cannot find module ./webpack-runtime.js"). The patch is not needed on Linux or macOS.
+The nightly reset is a static schedule in `vercel.json` (`nightly-reset`, `0 2 * * *` in `Asia/Kolkata`) that targets the private function `src/app/api/nightly-reset/route.ts`. On the Hobby plan it fires within 15 minutes after 02:00. The reset takes an advisory lock and can run any number of times.
