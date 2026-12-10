@@ -1,26 +1,351 @@
 @import "tailwindcss";
 
+/* QueueLess tokens. The look comes from two objects in a clinic: the paper
+   token slip (red on white) and the waiting-room TV (black, glowing numerals). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --wash: #f4f4f5;
+  --ink: #1b1f27;
+  --mute: #5c626e;
+  --line: #e2e3e7;
+  --red: #d4372b;
+  --red-text: #c22f24;
+  --red-wash: #fdeae7;
+  --go: #1d7a46;
+  --go-wash: #e2f3e9;
+  --hold: #7a5400;
+  --hold-wash: #fff1cf;
+  --slip: #ffffff;
+  --slip-ink: #1b1f27;
+  --slip-mute: #5c626e;
+  --slip-line: #d9dadf;
+  --tv: #14161a;
+  --tv-panel: #1c1f25;
+  --tv-line: #2b2f37;
+  --tv-ink: #f3f4f6;
+  --tv-mute: #a0a6b1;
+  --led: #ff5a4c;
+  --focus: #1b1f27;
+  --shadow: 0 1px 0 rgba(20, 22, 26, 0.06), 0 12px 32px -16px rgba(20, 22, 26, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: #14161a;
+    --wash: #1c1f25;
+    --ink: #f1f2f4;
+    --mute: #a3a9b4;
+    --line: #2d3139;
+    --red: #d4372b;
+    --red-text: #ff7a6e;
+    --red-wash: #33191a;
+    --go: #62d394;
+    --go-wash: #13291d;
+    --hold: #f1c75b;
+    --hold-wash: #2e2610;
+    /* The slip stays paper-white in the dark, like a real slip under a lamp. */
+    --slip: #f6f5f2;
+    --focus: #ffffff;
+    --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 16px 36px -18px rgba(0, 0, 0, 0.8);
   }
 }
 
+@theme inline {
+  --color-paper: var(--paper);
+  --color-wash: var(--wash);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-red: var(--red);
+  --color-red-text: var(--red-text);
+  --color-red-wash: var(--red-wash);
+  --color-go: var(--go);
+  --color-go-wash: var(--go-wash);
+  --color-hold: var(--hold);
+  --color-hold-wash: var(--hold-wash);
+  --color-tv: var(--tv);
+  --color-tv-panel: var(--tv-panel);
+  --color-tv-line: var(--tv-line);
+  --color-tv-ink: var(--tv-ink);
+  --color-tv-mute: var(--tv-mute);
+  --color-led: var(--led);
+  --font-sans: var(--font-manrope), "Noto Sans Telugu", system-ui, sans-serif;
+  --font-telugu: var(--font-telugu), "Noto Sans Telugu", "Nirmala UI", sans-serif;
+}
+
+* {
+  min-width: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tv :focus-visible,
+.on-red:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* Numerals: tabular so a changing number never shifts its neighbours. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.te {
+  font-family: var(--font-telugu), "Noto Sans Telugu", "Nirmala UI", sans-serif;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 0.975rem;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.12s, transform 0.06s;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-red {
+  background: var(--red);
+  color: #ffffff;
+}
+.btn-red:hover:not(:disabled) {
+  background: #bd2e23;
+}
+.btn-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.btn-soft {
+  background: var(--wash);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.btn-soft:hover:not(:disabled) {
+  border-color: var(--mute);
+}
+.btn-big {
+  min-height: 56px;
+  font-size: 1.1rem;
+  padding-inline: 1.4rem;
+  border-radius: 12px;
+}
+.btn-small {
+  min-height: 36px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.875rem;
+  border-radius: 8px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  font: inherit;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0.75;
+}
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.field::placeholder {
+  color: var(--mute);
+  opacity: 0.8;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pill-go {
+  background: var(--go-wash);
+  color: var(--go);
+}
+.pill-hold {
+  background: var(--hold-wash);
+  color: var(--hold);
+}
+.pill-red {
+  background: var(--red-wash);
+  color: var(--red-text);
+}
+.pill-mute {
+  background: var(--wash);
+  color: var(--mute);
+}
+
+/* The token slip: paper with a torn, scalloped bottom edge. */
+.slip {
+  --notch: 7px;
+  background: var(--slip);
+  color: var(--slip-ink);
+  border-radius: 14px 14px 0 0;
+  padding: 1.25rem 1.25rem calc(1.25rem + var(--notch));
+  -webkit-mask: radial-gradient(var(--notch) at 50% 100%, #0000 97%, #000) 50% 100% /
+    calc(var(--notch) * 2.8) 100% repeat-x;
+  mask: radial-gradient(var(--notch) at 50% 100%, #0000 97%, #000) 50% 100% /
+    calc(var(--notch) * 2.8) 100% repeat-x;
+}
+.slip-shadow {
+  filter: drop-shadow(0 1px 0 rgba(20, 22, 26, 0.1)) drop-shadow(0 14px 22px rgba(20, 22, 26, 0.16));
+}
+.slip-tear {
+  border-top: 2px dashed var(--slip-line);
+  margin-block: 0.9rem;
+}
+.slip .muted {
+  color: var(--slip-mute);
+}
+
+/* TV numerals roll in when the number changes, so it is noticed across a room. */
+@keyframes roll {
+  from {
+    transform: translateY(38%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes flash {
+  0%,
+  60% {
+    background: color-mix(in srgb, var(--led) 22%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.roll {
+  animation: roll 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.flash {
+  animation: flash 1.6s ease-out;
+}
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse {
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+@keyframes skeleton {
+  50% {
+    opacity: 0.5;
+  }
+}
+.skeleton {
+  background: var(--wash);
+  border-radius: 10px;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+.tv .skeleton {
+  background: var(--tv-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Printing a slip: only the slip, sized for a small receipt. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-slip,
+  .print-slip * {
+    visibility: visible;
+  }
+  .print-slip {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 72mm;
+    -webkit-mask: none;
+    mask: none;
+    filter: none;
+    background: #fff;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
 }
