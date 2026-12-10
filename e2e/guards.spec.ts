@@ -68,6 +68,13 @@ test("a skipped patient tells the desk they are back; the desk puts them front, 
   const desk = page.getByRole("region", { name: "Front desk" });
   const phone = page.getByRole("region", { name: "Patient's phone" });
   const line = () => desk.getByTestId("waiting-list").locator("li .num").allTextContents();
+  // The desk draws each change at once; wait for the Server Action itself to answer,
+  // so the reload below cannot cancel one still in flight.
+  const act = async (target: ReturnType<typeof desk.getByRole>) => {
+    const answered = page.waitForResponse((r) => r.request().headers()["next-action"] !== undefined);
+    await target.click();
+    await answered;
+  };
 
   // The phone follows token 27 (the newest slip). Call until 27 is up, then skip it.
   for (const n of ["24", "25", "26", "27"]) {
@@ -89,21 +96,21 @@ test("a skipped patient tells the desk they are back; the desk puts them front, 
   }
 
   // A few places down: after the next 3 waiting.
-  await desk.getByRole("button", { name: "Put token 27 after the next 3 waiting" }).click();
+  await act(desk.getByRole("button", { name: "Put token 27 after the next 3 waiting" }));
   await expect.poll(line).toEqual(["28", "29", "30", "27", "31", "32", "33", "34", "35"]);
 
   // End of the line: call 28, skip it (29 is called), put 28 at the end.
-  await desk.getByTestId("call-next").click();
+  await act(desk.getByTestId("call-next"));
   await expect(desk.getByTestId("current-number")).toHaveText("28");
-  await desk.getByRole("button", { name: "Skip", exact: true }).click();
+  await act(desk.getByRole("button", { name: "Skip", exact: true }));
   await expect(desk.getByTestId("current-number")).toHaveText("29");
-  await desk.getByRole("button", { name: "Put token 28 at the end of the line" }).click();
+  await act(desk.getByRole("button", { name: "Put token 28 at the end of the line" }));
   await expect.poll(line).toEqual(["30", "27", "31", "32", "33", "34", "35", "28"]);
 
   // Front of the line: skip 29 (30 is called), put 29 at the front.
-  await desk.getByRole("button", { name: "Skip", exact: true }).click();
+  await act(desk.getByRole("button", { name: "Skip", exact: true }));
   await expect(desk.getByTestId("current-number")).toHaveText("30");
-  await desk.getByRole("button", { name: "Put token 29 at the front of the line" }).click();
+  await act(desk.getByRole("button", { name: "Put token 29 at the front of the line" }));
   await expect.poll(line).toEqual(["29", "27", "31", "32", "33", "34", "35", "28"]);
 
   // The server agrees after a reload, and calls in that order.
