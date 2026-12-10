@@ -7,6 +7,17 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local
+          POSTGRES_DB: queueless
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:local@localhost:5432/queueless
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -17,6 +28,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm db:migrate
+      # Includes the row-lock concurrency test against the Postgres service.
       - run: pnpm test:unit
-      # The Playwright tests need the Netlify dev database, so they run locally
-      # (pnpm check) and against the deployed site (pnpm test:live).
+      # Playwright runs locally against a production build (pnpm check) and
+      # against the deployed site (pnpm test:live).

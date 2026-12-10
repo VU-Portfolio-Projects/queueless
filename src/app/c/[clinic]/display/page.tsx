@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { LiveDisplay } from "@/components/display-board";
 import { toPublicState } from "@/lib/queue-view";
@@ -10,6 +11,8 @@ import { loadStaffState } from "@/server/queue";
 export const metadata: Metadata = { title: "Waiting-room display", robots: { index: false } };
 
 async function Display({ params }: { params: Promise<{ clinic: string }> }) {
+  // Request time only: the queue is live data (and `pg` reads the clock).
+  await connection();
   const slug = clinicSlugSchema.safeParse((await params).clinic);
   if (!slug.success) notFound();
   const state = await loadStaffState(getDb(), slug.data);

@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { connection } from "next/server";
 import { publicIdSchema } from "@/lib/schemas";
 import { getDb } from "@/server/db";
 import { findTokenClinic } from "@/server/queue";
@@ -12,6 +13,7 @@ export const contentType = "image/png";
  * Never the patient's name.
  */
 export default async function Image({ params }: { params: Promise<{ tokenId: string }> }) {
+  await connection();
   const id = publicIdSchema.safeParse((await params).tokenId);
   const found = id.success ? await findTokenClinic(getDb(), id.data).catch(() => null) : null;
   return new ImageResponse(

@@ -3,7 +3,7 @@ import { ROLES, type Role } from "./schemas";
 
 // The staff cookie: a JSON payload plus an HMAC-SHA256 signature, both
 // base64url. Uses Web Crypto only, so the same code runs in proxy.ts (which
-// Netlify may run at the edge) and in Server Actions.
+// may run at the edge) and in Server Actions.
 
 export const STAFF_COOKIE = "ql_staff";
 export const DEMO_COOKIE = "ql_demo";

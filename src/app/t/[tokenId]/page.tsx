@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { LivePatient } from "@/components/patient-view";
 import { Wordmark } from "@/components/wordmark";
@@ -8,6 +9,7 @@ import { getDb } from "@/server/db";
 import { findTokenClinic, loadPatientState } from "@/server/queue";
 
 export async function generateMetadata({ params }: PageProps<"/t/[tokenId]">): Promise<Metadata> {
+  await connection();
   const id = publicIdSchema.safeParse((await params).tokenId);
   const found = id.success ? await findTokenClinic(getDb(), id.data).catch(() => null) : null;
   if (!found) return { title: "Token not found", robots: { index: false } };
@@ -21,6 +23,8 @@ export async function generateMetadata({ params }: PageProps<"/t/[tokenId]">): P
 }
 
 async function Patient({ params }: { params: Promise<{ tokenId: string }> }) {
+  // Request time only: the queue is live data (and `pg` reads the clock).
+  await connection();
   const id = publicIdSchema.safeParse((await params).tokenId);
   if (!id.success) notFound();
   const state = await loadPatientState(getDb(), id.data);

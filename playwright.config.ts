@@ -1,8 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// By default the tests start `netlify dev` (Next.js plus the local Netlify
-// Database). Set E2E_BASE_URL to run the same tests against a deployed site.
-const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:8888";
+// By default the tests run against a local production build
+// (`pnpm build` first; `next start` reads DATABASE_URL from .env.production.local,
+// the local Docker Postgres). Set E2E_BASE_URL to test a deployed site instead.
+const PORT = 3101;
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -20,9 +22,9 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: "netlify dev --no-open",
+        command: `pnpm exec next start -p ${PORT}`,
         url: baseURL,
         reuseExistingServer: true,
-        timeout: 180_000,
+        timeout: 120_000,
       },
 });

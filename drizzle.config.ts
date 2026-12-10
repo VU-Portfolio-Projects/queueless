@@ -1,10 +1,11 @@
-import { defineConfig } from 'drizzle-kit'
+import { defineConfig } from "drizzle-kit";
 
+// Migrations live in drizzle/. Apply with `pnpm db:migrate` against DATABASE_URL.
 export default defineConfig({
-  dialect: 'postgresql',
-  schema: './db/schema.ts',
-  out: 'netlify/database/migrations',
+  dialect: "postgresql",
+  schema: "./db/schema.ts",
+  out: "./drizzle",
   dbCredentials: {
-    url: process.env.NETLIFY_DATABASE_URL!,
+    url: process.env.DATABASE_URL!,
   },
-})
+});
