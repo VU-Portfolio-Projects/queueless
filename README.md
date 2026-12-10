@@ -136,3 +136,8 @@ Deploy:
 netlify env:set SESSION_SECRET <random> --secret   # once
 netlify deploy --build --prod                      # applies pending migrations, then deploys
 ```
+
+Two things that bite when deploying from Windows:
+
+- Stop `netlify dev` first. The build renames `.next`, which fails while the dev server holds it open ("Failed publishing static content").
+- `@netlify/plugin-nextjs` is pinned in devDependencies with a one-line patch (`patches/`). Without it the adapter cannot bundle `proxy.ts` on Windows: it registers modules under `/C:/...` and looks them up under `C:/...` ("Cannot find module ./webpack-runtime.js"). The patch is not needed on Linux or macOS.

@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@netlify/plugin-nextjs@5.16.11': a649c87873c02a4c08f501a67248c17a73e8f4298dd2a4c3a625ced030ff46ba
+
 importers:
 
   .:
@@ -191,6 +194,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@netlify/plugin-nextjs':
+        specifier: 5.16.11
+        version: 5.16.11(patch_hash=a649c87873c02a4c08f501a67248c17a73e8f4298dd2a4c3a625ced030ff46ba)
       '@playwright/test':
         specifier: ^1.65.2
         version: 1.65.2
@@ -732,6 +738,10 @@ packages:
   '@netlify/database@2.0.4':
     resolution: {integrity: sha512-my24Wff6MaKuUN3xNY6A1d5GCSsPEgIDMqoeDroaPCRsOCdtQfk4t6mHMF7s35mNmnrOkAQERXqViRKlGjT/kQ==}
     engines: {node: '>=22.12.0'}
+
+  '@netlify/plugin-nextjs@5.16.11':
+    resolution: {integrity: sha512-6ckqzvI65l1vCT5AN/8XwCNODlMV1PQ8bhUMcr0k2cCI/senF0cYhDV/bpgc9UUXa/isEZCuQY+cTXPMSiX7Mw==}
+    engines: {node: '>=18.0.0'}
 
   '@netlify/runtime-utils@3.1.0':
     resolution: {integrity: sha512-mzlRsXQCo9a9Y4W/jiKvPrDOgmoVu+QIsQ2Lehi7hFJD7KlvEsCucJ2i1DOgN3LpYVbo8gyrxmGZFT2Jlf6SHA==}
@@ -3550,6 +3560,8 @@ snapshots:
       - pg-query-stream
       - postgres
       - utf-8-validate
+
+  '@netlify/plugin-nextjs@5.16.11(patch_hash=a649c87873c02a4c08f501a67248c17a73e8f4298dd2a4c3a625ced030ff46ba)': {}
 
   '@netlify/runtime-utils@3.1.0': {}
 
