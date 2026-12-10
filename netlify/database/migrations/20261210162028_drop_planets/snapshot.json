@@ -1,0 +1,10 @@
+{
+  "version": "8",
+  "dialect": "postgres",
+  "id": "1345a643-df0d-4885-bf31-4141517d4038",
+  "prevIds": [
+    "7f67435c-7445-4590-b6b0-2e65a760e2c2"
+  ],
+  "ddl": [],
+  "renames": []
+}

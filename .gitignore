@@ -42,3 +42,8 @@ next-env.d.ts
 
 # Local Netlify folder
 .netlify
+
+# tests
+/test-results/
+/playwright-report/
+!.env.example
