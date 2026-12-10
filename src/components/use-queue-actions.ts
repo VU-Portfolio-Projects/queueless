@@ -13,7 +13,7 @@ import {
   startNewSessionAction,
 } from "@/app/actions";
 import { applyOptimistic, type OptimisticAction } from "@/lib/optimistic";
-import type { StaffState } from "@/lib/queue-view";
+import type { RequeuePlace, StaffState } from "@/lib/queue-view";
 import type { ActionResult } from "@/lib/schemas";
 
 export type IssuedSlip = {
@@ -119,9 +119,9 @@ export function useQueueActions(
       run({ type: "noShow", sessionId, publicId }, () =>
         noShowAction({ clinic, sessionId, publicId }),
       ),
-    requeue: (sessionId: string, publicId: string) =>
-      run({ type: "requeue", sessionId, publicId }, () =>
-        requeueAction({ clinic, sessionId, publicId }),
+    requeue: (sessionId: string, publicId: string, place: RequeuePlace) =>
+      run({ type: "requeue", sessionId, publicId, place }, () =>
+        requeueAction({ clinic, sessionId, publicId, place }),
       ),
     startConsult: (sessionId: string, publicId: string) =>
       run({ type: "startConsult", sessionId, publicId }, () =>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REQUEUE_PLACES } from "./queue-view";
 
 export const ROLES = ["desk", "doctor"] as const;
 export type Role = (typeof ROLES)[number];
@@ -42,6 +43,8 @@ export const tokenActionSchema = z.object({
   sessionId: uuidSchema,
   publicId: publicIdSchema,
 });
+
+export const requeueSchema = tokenActionSchema.extend({ place: z.enum(REQUEUE_PLACES) });
 
 export const breakSchema = sessionActionSchema.extend({ onBreak: z.boolean() });
 

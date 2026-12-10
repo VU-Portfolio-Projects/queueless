@@ -1,0 +1,1 @@
+ALTER TABLE "tokens" ADD COLUMN "queue_pos" double precision;

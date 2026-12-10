@@ -9,6 +9,7 @@ import {
   publicIdSchema,
   sessionActionSchema,
   signInSchema,
+  requeueSchema,
   tokenActionSchema,
   type ActionResult,
   type Role,
@@ -96,8 +97,8 @@ export async function noShowAction(input: unknown) {
 }
 
 export async function requeueAction(input: unknown) {
-  return staffAction(tokenActionSchema, input, STAFF, (d) =>
-    requeue(getDb(), d.clinic, d.sessionId, d.publicId),
+  return staffAction(requeueSchema, input, STAFF, (d) =>
+    requeue(getDb(), d.clinic, d.sessionId, d.publicId, d.place),
   );
 }
 

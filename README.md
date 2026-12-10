@@ -2,13 +2,13 @@
 
 A live token queue for walk-in clinics: the receptionist issues a token in two taps, the waiting-room TV calls it out, and each patient follows their place in line on their own phone, with no app and no login.
 
-**Live demo:** https://queueless.vercel.app
+**Live demo:** https://queueless-clinic.vercel.app
 
 Press **Try the demo**. There is nothing to sign up for: you get a private sample clinic ("Sri Sai Clinic", two doctors, a morning's worth of tokens) that only you can change. To see the staff screens on their own, use **Staff sign-in** and pick a role; there are no passwords. Every clinic, doctor and patient name is sample data.
 
 ## 60-second demo
 
-1. Open [/demo](https://queueless.vercel.app/demo) on a laptop: front desk, waiting-room TV and a patient's phone, side by side.
+1. Open [/demo](https://queueless-clinic.vercel.app/demo) on a laptop: front desk, waiting-room TV and a patient's phone, side by side.
 2. Press **Issue token**. A slip with a QR code appears and the TV's "up next" row grows.
 3. Scan the slip's QR with a phone. The patient's live page opens, no login.
 4. Press **Call next**. The TV number rolls and the phone updates within a beat.
@@ -40,7 +40,7 @@ QueueLess asks nothing of the patient. Scan the QR on the slip and a page shows 
 
 **Waits are ranges.** The estimate is people ahead multiplied by the rolling average of the last 10 consults, widened into a range and snapped to 5 minutes ("about 20 to 45 min"). An exact minute would be a lie. During a doctor's break the estimate is replaced by "wait time paused".
 
-**Telugu where patients read.** The patient page and the TV are in Telugu with English beside it. The TV speaks the call-out in Telugu through the Web Speech API when the device has a Telugu voice, and always plays a chime generated with WebAudio (no audio files). All Telugu strings are in `src/i18n/te.ts` so they can be reviewed in one place.
+**Telugu where patients read.** The patient page shows English first with Telugu underneath; the TV pairs the two as well. The TV speaks the call-out in Telugu through the Web Speech API when the device has a Telugu voice, and always plays a chime generated with WebAudio (no audio files). All Telugu strings are in `src/i18n/te.ts` so they can be reviewed in one place.
 
 ## Architecture
 
@@ -82,7 +82,7 @@ doctors   (id, clinic_id, name, room, sort)
 sessions  (id, doctor_id, date, seq, status: open|break|closed, next_number, break_started_at, closed_at)
 tokens    (id, session_id, number, public_id, status: waiting|called|in_consult|done|skipped|no_show,
            patient_name?, phone?, idempotency_key, issued_at, called_at, done_at,
-           back_requested_at, requeued_at)
+           back_requested_at, requeued_at, queue_pos)
 ```
 
 A session is one doctor's queue for one day in the clinic's timezone. The first read after midnight closes yesterday's session and opens a new one numbered from 1. Closing the day and starting again also makes a new session.
@@ -94,7 +94,7 @@ Stack: Next.js 16 (App Router, Cache Components, Server Actions, `proxy.ts`), Re
 - The TV number rolls only when it changes, and only on the TV, so the change is noticed from across the room. Reduced-motion settings turn it off.
 - When polling fails the screen says "Last updated 40s ago, reconnecting" instead of showing stale numbers as if they were live.
 - "You're next" vibrates the phone and plays a chime if the patient turned sound on.
-- A skipped patient gets one clear button, "Tell the desk you're back". The desk sees "Says they're back" on that token and puts them at the front of the line.
+- A skipped patient gets one clear button, "Tell the desk you're back". The desk sees "Says they're back" on that token and chooses where they go: the front of the line, after the next 3 waiting (or the end if fewer are waiting), or the end. Each choice sets a place-in-line value (`tokens.queue_pos`) between or beyond the neighbours, and the server, the optimistic desk and the patient's "people ahead" all sort by it the same way.
 - Desk keys: `N` starts a new token, `Space` calls the next patient. Everything is reachable by keyboard with a visible focus ring.
 - A doctor's break shows on the TV and pauses the estimate on phones.
 - Closing the day shows a summary: issued, seen, no-shows, average and longest wait, average consult.

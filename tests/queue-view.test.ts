@@ -7,6 +7,7 @@ import {
   summarize,
   toPatientState,
   toPublicState,
+  requeuePosition,
   waitingQueue,
   type StaffState,
   type StaffToken,
@@ -27,6 +28,7 @@ function token(number: number, status: StaffToken["status"], extra: Partial<Staf
     doneAt: null,
     backRequested: false,
     requeuedAt: null,
+    queuePos: number,
     ...extra,
   };
 }
@@ -75,13 +77,44 @@ describe("wait estimate", () => {
 });
 
 describe("queue order", () => {
-  it("puts patients the desk re-queued ahead of everyone else", () => {
+  it("calls by place in line, then number", () => {
     const q = waitingQueue([
       token(5, "waiting"),
-      token(3, "waiting", { requeuedAt: at(50) }),
+      token(3, "waiting", { queuePos: 5.5 }),
       token(4, "waiting"),
+      token(9, "skipped"),
     ]);
-    expect(q.map((t) => t.number)).toEqual([3, 4, 5]);
+    expect(q.map((t) => t.number)).toEqual([4, 5, 3]);
+  });
+});
+
+describe("putting a returned patient back in line", () => {
+  const line = [token(10, "waiting"), token(11, "waiting"), token(12, "waiting"), token(13, "waiting"), token(14, "waiting")];
+  const order = (pos: number, rest = line) =>
+    waitingQueue([...rest, token(7, "waiting", { queuePos: pos })]).map((t) => t.number);
+
+  it("front goes before everyone", () => {
+    expect(order(requeuePosition(line, "front", 7))).toEqual([7, 10, 11, 12, 13, 14]);
+  });
+  it("soon goes after the next 3 waiting", () => {
+    expect(order(requeuePosition(line, "soon", 7))).toEqual([10, 11, 12, 7, 13, 14]);
+  });
+  it("soon goes to the end when 3 or fewer are waiting", () => {
+    const short = line.slice(0, 3);
+    expect(order(requeuePosition(short, "soon", 7), short)).toEqual([10, 11, 12, 7]);
+  });
+  it("back goes after everyone, and before tokens issued later", () => {
+    const pos = requeuePosition(line, "back", 7);
+    expect(order(pos)).toEqual([10, 11, 12, 13, 14, 7]);
+    expect(order(pos, [...line, token(15, "waiting")])).toEqual([10, 11, 12, 13, 14, 7, 15]);
+  });
+  it("with nobody waiting, any choice keeps the patient's own number", () => {
+    for (const place of ["front", "soon", "back"] as const) expect(requeuePosition([], place, 7)).toBe(7);
+  });
+  it("the optimistic desk draws the same order", () => {
+    const base = clinic([token(7, "skipped"), ...line]);
+    const after = applyOptimistic(base, { type: "requeue", sessionId: "session-1", publicId: token(7, "waiting").publicId, place: "soon" });
+    expect(waitingQueue(after.doctors[0]!.session.tokens).map((t) => t.number)).toEqual([10, 11, 12, 7, 13, 14]);
   });
 });
 

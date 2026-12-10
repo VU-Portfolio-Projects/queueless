@@ -61,21 +61,58 @@ test("desk keys: N starts a token, Space calls next", async ({ page }) => {
   await expect(desk.getByTestId("current-number")).toHaveText("24");
 });
 
-test("a skipped patient can tell the desk they are back", async ({ page }) => {
+test("a skipped patient tells the desk they are back; the desk puts them front, after 3, or at the end", async ({
+  page,
+}) => {
   await page.goto("/demo");
   const desk = page.getByRole("region", { name: "Front desk" });
   const phone = page.getByRole("region", { name: "Patient's phone" });
-  // The phone follows token 27. Call until 27 is up, then skip it.
+  const line = () => desk.getByTestId("waiting-list").locator("li .num").allTextContents();
+
+  // The phone follows token 27 (the newest slip). Call until 27 is up, then skip it.
   for (const n of ["24", "25", "26", "27"]) {
     await desk.getByTestId("call-next").click();
     await expect(desk.getByTestId("current-number")).toHaveText(n);
   }
   await expect(phone.getByTestId("patient-status")).toContainText("Your turn now");
+  // English first, Telugu underneath.
+  await expect(phone.getByTestId("patient-status").locator("p").first()).toHaveText(/^Your turn now/);
+  await expect(phone.getByTestId("patient-status").locator("p").nth(1)).toHaveClass(/\bte\b/);
   await desk.getByRole("button", { name: "Skip", exact: true }).click();
   await phone.getByTestId("tell-desk").click();
   await expect(desk.getByTestId("skipped-list")).toContainText("Says they're back");
-  await desk.getByRole("button", { name: "Put token 27 back in line" }).click();
-  await expect(phone.getByTestId("patient-status")).toContainText("You're next");
+
+  // Make a line: 28 to 35.
+  for (let n = 28; n <= 35; n++) {
+    await desk.getByTestId("issue-token").click();
+    await expect(desk.getByTestId("slip-number")).toHaveText(String(n));
+  }
+
+  // A few places down: after the next 3 waiting.
+  await desk.getByRole("button", { name: "Put token 27 after the next 3 waiting" }).click();
+  await expect.poll(line).toEqual(["28", "29", "30", "27", "31", "32", "33", "34", "35"]);
+
+  // End of the line: call 28, skip it (29 is called), put 28 at the end.
+  await desk.getByTestId("call-next").click();
+  await expect(desk.getByTestId("current-number")).toHaveText("28");
+  await desk.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(desk.getByTestId("current-number")).toHaveText("29");
+  await desk.getByRole("button", { name: "Put token 28 at the end of the line" }).click();
+  await expect.poll(line).toEqual(["30", "27", "31", "32", "33", "34", "35", "28"]);
+
+  // Front of the line: skip 29 (30 is called), put 29 at the front.
+  await desk.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(desk.getByTestId("current-number")).toHaveText("30");
+  await desk.getByRole("button", { name: "Put token 29 at the front of the line" }).click();
+  await expect.poll(line).toEqual(["29", "27", "31", "32", "33", "34", "35", "28"]);
+
+  // The server agrees after a reload, and calls in that order.
+  await page.reload();
+  await expect.poll(line).toEqual(["29", "27", "31", "32", "33", "34", "35", "28"]);
+  for (const n of ["29", "27"]) {
+    await desk.getByTestId("call-next").click();
+    await expect(desk.getByTestId("current-number")).toHaveText(n);
+  }
 });
 
 test("unknown pages and tokens get the custom 404", async ({ page }) => {

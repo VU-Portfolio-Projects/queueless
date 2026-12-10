@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && pnpm test:e2e",
     "db:generate": "drizzle-kit generate",
-    "test:live": "cross-env-shell E2E_BASE_URL=https://queueless.vercel.app playwright test",
+    "test:live": "cross-env-shell E2E_BASE_URL=https://queueless-clinic.vercel.app playwright test",
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {

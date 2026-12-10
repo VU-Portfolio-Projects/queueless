@@ -6,7 +6,7 @@ import type {
   StaffState,
   StaffToken,
 } from "../lib/queue-view";
-import { toPatientState } from "../lib/queue-view";
+import { requeuePosition, toPatientState, type RequeuePlace } from "../lib/queue-view";
 import { transact, type Db, type Tx } from "./db";
 import { newPublicId } from "./ids";
 import {
@@ -37,6 +37,7 @@ function toStaffToken(t: Token): StaffToken {
     doneAt: t.doneAt?.toISOString() ?? null,
     backRequested: t.backRequestedAt !== null,
     requeuedAt: t.requeuedAt?.toISOString() ?? null,
+    queuePos: t.queuePos ?? t.number,
   };
 }
 
@@ -255,8 +256,8 @@ async function callNextWaiting(tx: Tx, sessionId: string): Promise<void> {
     .select({ id: tokens.id })
     .from(tokens)
     .where(and(eq(tokens.sessionId, sessionId), eq(tokens.status, "waiting")))
-    // Patients the desk put back in line go first, then lowest number.
-    .orderBy(sql`${tokens.requeuedAt} asc nulls last`, asc(tokens.number))
+    // Same order as waitingQueue() in src/lib/queue-view.ts.
+    .orderBy(sql`coalesce(${tokens.queuePos}, ${tokens.number}) asc`, asc(tokens.number))
     .limit(1);
   if (next) {
     await tx
@@ -348,13 +349,35 @@ export async function setAside(
   });
 }
 
-export async function requeue(db: Db, clinic: string, sessionId: string, publicId: string): Promise<void> {
+/** Puts a skipped patient back in line at the front, after the next 3, or at the end. */
+export async function requeue(
+  db: Db,
+  clinic: string,
+  sessionId: string,
+  publicId: string,
+  place: RequeuePlace,
+): Promise<void> {
   await withLockedSession(db, clinic, sessionId, async (tx, session) => {
     if (session.status === "closed") throw new QueueError("This session is closed.");
+    const [target] = await tx
+      .select({ id: tokens.id, number: tokens.number })
+      .from(tokens)
+      .where(and(eq(tokens.sessionId, session.id), eq(tokens.publicId, publicId), eq(tokens.status, "skipped")));
+    if (!target) return; // Already back in line, or marked no-show.
+    const line = await tx
+      .select({ queuePos: sql<number>`coalesce(${tokens.queuePos}, ${tokens.number})::float8`.mapWith(Number) })
+      .from(tokens)
+      .where(and(eq(tokens.sessionId, session.id), eq(tokens.status, "waiting")))
+      .orderBy(sql`coalesce(${tokens.queuePos}, ${tokens.number}) asc`, asc(tokens.number));
     await tx
       .update(tokens)
-      .set({ status: "waiting", requeuedAt: new Date(), calledAt: null })
-      .where(and(eq(tokens.sessionId, session.id), eq(tokens.publicId, publicId), eq(tokens.status, "skipped")));
+      .set({
+        status: "waiting",
+        requeuedAt: new Date(),
+        calledAt: null,
+        queuePos: requeuePosition(line, place, target.number),
+      })
+      .where(eq(tokens.id, target.id));
   });
 }
 

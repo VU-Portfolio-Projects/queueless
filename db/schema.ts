@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -82,8 +83,12 @@ export const tokens = pgTable(
     doneAt: timestamp('done_at', { withTimezone: true }),
     // Set when a skipped patient taps "Tell the desk you're back".
     backRequestedAt: timestamp('back_requested_at', { withTimezone: true }),
-    // Set when the desk puts a skipped patient back in line; they go first.
+    // Set when the desk puts a skipped patient back in line.
     requeuedAt: timestamp('requeued_at', { withTimezone: true }),
+    // Place in line. Waiting tokens are called in order of coalesce(queue_pos, number),
+    // then number. Null until the desk puts a skipped patient back (front, after the
+    // next 3, or at the end), which sets a value between or beyond its neighbours.
+    queuePos: doublePrecision('queue_pos'),
   },
   (t) => [
     uniqueIndex('tokens_session_number_uq').on(t.sessionId, t.number),

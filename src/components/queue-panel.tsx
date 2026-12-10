@@ -4,6 +4,7 @@ import { useState } from "react";
 import { clockTime } from "@/lib/format";
 import {
   currentToken,
+  FEW_PLACES,
   rollingConsultMinutes,
   summarize,
   waitingQueue,
@@ -245,15 +246,38 @@ export function QueuePanel({
                     <span className="text-sm text-mute">Missed their call</span>
                   )}
                 </span>
-                <span className="flex gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-ink btn-small"
-                    onClick={() => actions.requeue(sid, t.publicId)}
+                <span className="flex flex-wrap items-center gap-2">
+                  <span
+                    role="group"
                     aria-label={`Put token ${t.number} back in line`}
+                    className="flex flex-wrap items-center gap-2"
                   >
-                    Put back in line
-                  </button>
+                    <span className="text-sm text-mute">Put back:</span>
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-small"
+                      onClick={() => actions.requeue(sid, t.publicId, "front")}
+                      aria-label={`Put token ${t.number} at the front of the line`}
+                    >
+                      Front
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-small"
+                      onClick={() => actions.requeue(sid, t.publicId, "soon")}
+                      aria-label={`Put token ${t.number} after the next ${FEW_PLACES} waiting`}
+                    >
+                      After {FEW_PLACES}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-small"
+                      onClick={() => actions.requeue(sid, t.publicId, "back")}
+                      aria-label={`Put token ${t.number} at the end of the line`}
+                    >
+                      End
+                    </button>
+                  </span>
                   <button
                     type="button"
                     className="btn btn-soft btn-small"

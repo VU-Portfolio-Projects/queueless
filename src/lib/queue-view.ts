@@ -22,6 +22,8 @@ export type StaffToken = {
   doneAt: string | null;
   backRequested: boolean;
   requeuedAt: string | null;
+  /** Sort key for the line: the token number unless the desk placed it elsewhere. */
+  queuePos: number;
   /** True only for rows drawn optimistically before the server answers. */
   pending?: boolean;
 };
@@ -102,18 +104,39 @@ export type DaySummary = {
 const DEFAULT_CONSULT_MIN = 7;
 const ROLLING_WINDOW = 10;
 
-/** Waiting tokens in the order they will be called. Returned patients go first. */
+/** Waiting tokens in the order they will be called: by place in line, then number. */
 export function waitingQueue(tokens: StaffToken[]): StaffToken[] {
   return tokens
     .filter((t) => t.status === "waiting")
-    .sort((a, b) => {
-      if (a.requeuedAt && b.requeuedAt) {
-        return a.requeuedAt.localeCompare(b.requeuedAt) || a.number - b.number;
-      }
-      if (a.requeuedAt) return -1;
-      if (b.requeuedAt) return 1;
-      return a.number - b.number;
-    });
+    .sort((a, b) => a.queuePos - b.queuePos || a.number - b.number);
+}
+
+/** Where the desk can put a skipped patient who has come back. */
+export const REQUEUE_PLACES = ["front", "soon", "back"] as const;
+export type RequeuePlace = (typeof REQUEUE_PLACES)[number];
+
+/** "A few places down" means after this many waiting patients (or the end, if fewer). */
+export const FEW_PLACES = 3;
+
+/**
+ * The place-in-line value for a patient put back in line.
+ * `waiting` is the current line in call order, without the returning patient.
+ * front: before everyone; soon: after the next FEW_PLACES (end if fewer);
+ * back: after everyone. `ownNumber` is used when nobody is waiting.
+ */
+export function requeuePosition(
+  waiting: readonly { queuePos: number }[],
+  place: RequeuePlace,
+  ownNumber: number,
+): number {
+  const first = waiting[0];
+  const last = waiting[waiting.length - 1];
+  if (!first || !last) return ownNumber;
+  if (place === "front") return first.queuePos - 1;
+  const before = waiting[FEW_PLACES - 1];
+  const after = waiting[FEW_PLACES];
+  if (place === "soon" && before && after) return (before.queuePos + after.queuePos) / 2;
+  return last.queuePos + 1;
 }
 
 export function currentToken(tokens: StaffToken[]): StaffToken | null {

@@ -1,6 +1,8 @@
 import {
   currentToken,
+  requeuePosition,
   waitingQueue,
+  type RequeuePlace,
   type StaffDoctor,
   type StaffState,
   type StaffToken,
@@ -13,7 +15,8 @@ import {
 export type OptimisticAction =
   | { type: "issue"; sessionId: string; key: string; name: string | null; phone: string | null }
   | { type: "callNext"; sessionId: string }
-  | { type: "skip" | "noShow" | "requeue" | "startConsult"; sessionId: string; publicId: string }
+  | { type: "skip" | "noShow" | "startConsult"; sessionId: string; publicId: string }
+  | { type: "requeue"; sessionId: string; publicId: string; place: RequeuePlace }
   | { type: "break"; sessionId: string; onBreak: boolean }
   | { type: "close"; sessionId: string };
 
@@ -46,6 +49,7 @@ function applyToDoctor(d: StaffDoctor, a: OptimisticAction, now: string): StaffD
           doneAt: null,
           backRequested: false,
           requeuedAt: null,
+          queuePos: number,
           pending: true,
         },
       ];
@@ -75,13 +79,17 @@ function applyToDoctor(d: StaffDoctor, a: OptimisticAction, now: string): StaffD
       if (wasCalled && status === "open") tokens = callNextIn(tokens, now);
       break;
     }
-    case "requeue":
+    case "requeue": {
+      const target = tokens.find((t) => t.publicId === a.publicId && t.status === "skipped");
+      if (!target) break;
+      const queuePos = requeuePosition(waitingQueue(tokens), a.place, target.number);
       tokens = tokens.map((t) =>
-        t.publicId === a.publicId && t.status === "skipped"
-          ? { ...t, status: "waiting", requeuedAt: now, calledAt: null }
+        t.publicId === target.publicId
+          ? { ...t, status: "waiting", requeuedAt: now, calledAt: null, queuePos }
           : t,
       );
       break;
+    }
     case "startConsult":
       tokens = tokens.map((t) =>
         t.publicId === a.publicId && t.status === "called" ? { ...t, status: "in_consult" } : t,
