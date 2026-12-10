@@ -82,9 +82,8 @@ test("a skipped patient tells the desk they are back; the desk puts them front, 
     await expect(desk.getByTestId("current-number")).toHaveText(n);
   }
   await expect(phone.getByTestId("patient-status")).toContainText("Your turn now");
-  // English first, Telugu underneath.
-  await expect(phone.getByTestId("patient-status").locator("p").first()).toHaveText(/^Your turn now/);
-  await expect(phone.getByTestId("patient-status").locator("p").nth(1)).toHaveClass(/\bte\b/);
+  // English only by default: no Telugu line under it.
+  await expect(phone.getByTestId("patient-status")).not.toContainText(/[\u0C00-\u0C7F]/);
   await desk.getByRole("button", { name: "Skip", exact: true }).click();
   await phone.getByTestId("tell-desk").click();
   await expect(desk.getByTestId("skipped-list")).toContainText("Says they're back");

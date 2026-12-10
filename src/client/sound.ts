@@ -43,28 +43,35 @@ export function playChime(): void {
   }
 }
 
-export function teluguVoice(): SpeechSynthesisVoice | null {
+function voiceFor(prefix: string): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
   return (
-    window.speechSynthesis
-      .getVoices()
-      .find((v) => v.lang.toLowerCase().startsWith("te")) ?? null
+    voices.find((v) => v.lang.toLowerCase().startsWith(`${prefix}-in`)) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ??
+    null
   );
 }
 
+export function teluguVoice(): SpeechSynthesisVoice | null {
+  return voiceFor("te");
+}
+
 /**
- * Chime first, then the Telugu call-out if this device has a Telugu voice.
- * Without one the chime is the whole announcement; reading Telugu text with
- * another language's voice produces noise, so we don't.
+ * Chime first, then the spoken call-out in the TV's language. English uses an
+ * English voice if there is one, otherwise the browser's default voice. Telugu
+ * needs a Telugu voice: reading Telugu with another language's voice produces
+ * noise, so without one the chime is the whole announcement.
  */
-export function announce(text: string): void {
+export function announce(text: string, lang: "en" | "te"): void {
   playChime();
-  const voice = teluguVoice();
-  if (!voice) return;
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const voice = lang === "te" ? teluguVoice() : voiceFor("en");
+  if (lang === "te" && !voice) return;
   try {
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang ?? "en-IN";
     utterance.rate = 0.9;
     window.setTimeout(() => {
       window.speechSynthesis.cancel();

@@ -1,4 +1,10 @@
-// English partner of ./te.ts. Same keys, same order.
+// The default language for every screen. ./te.ts has the same keys in the same
+// order; the patient page and the TV switch to it when a device chooses Telugu.
+
+/** The shape both languages fill. Functions take the same arguments. */
+export type Strings = {
+  [K in keyof typeof en]: (typeof en)[K] extends (...args: infer A) => string ? (...args: A) => string : string;
+};
 
 export const en = {
   yourToken: "Your token",
@@ -33,8 +39,7 @@ export const en = {
 
   callOut: (number: number, room: string) =>
     `Token number ${number}. Please come to room ${room}.`,
-} as const;
 
-export const enHints = {
+  // TV footer.
   scanSlip: "Scan the QR on your slip to follow your place in line on your phone.",
 } as const;

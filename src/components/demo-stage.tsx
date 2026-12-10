@@ -12,6 +12,7 @@ import {
 } from "@/lib/queue-view";
 import { DeskConsole, staffUrl } from "./desk-console";
 import { DisplayBoard } from "./display-board";
+import { LanguageToggle } from "./language-toggle";
 import { PatientView } from "./patient-view";
 
 function Pane({
@@ -111,14 +112,17 @@ export function DemoStage({ initial }: { initial: StaffState }) {
         dark
       >
         <DisplayBoard state={toPublicState(live.data)} soundOn={soundOn} compact />
-        <button
-          type="button"
-          className="btn btn-small mt-4 self-start border-tv-line bg-tv-panel text-tv-ink"
-          aria-pressed={soundOn}
-          onClick={() => setSoundOn(soundOn ? false : unlockAudio())}
-        >
-          {soundOn ? "Call-out sound is on" : "Turn on call-out sound"}
-        </button>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-small border-tv-line bg-tv-panel text-tv-ink"
+            aria-pressed={soundOn}
+            onClick={() => setSoundOn(soundOn ? false : unlockAudio())}
+          >
+            {soundOn ? "Call-out sound is on" : "Turn on call-out sound"}
+          </button>
+          <LanguageToggle dark />
+        </div>
       </Pane>
 
       <Pane

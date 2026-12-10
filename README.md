@@ -40,7 +40,7 @@ QueueLess asks nothing of the patient. Scan the QR on the slip and a page shows 
 
 **Waits are ranges.** The estimate is people ahead multiplied by the rolling average of the last 10 consults, widened into a range and snapped to 5 minutes ("about 20 to 45 min"). An exact minute would be a lie. During a doctor's break the estimate is replaced by "wait time paused".
 
-**Telugu where patients read.** The patient page shows English first with Telugu underneath; the TV pairs the two as well. The TV speaks the call-out in Telugu through the Web Speech API when the device has a Telugu voice, and always plays a chime generated with WebAudio (no audio files). All Telugu strings are in `src/i18n/te.ts` so they can be reviewed in one place.
+**English by default, Telugu available.** Every screen is in English. The patient page and the TV have a small "English / తెలుగు" switch; choosing Telugu shows the Telugu strings instead (one language at a time) and the device remembers it (`localStorage`). The TV's spoken call-out (Web Speech API) follows the same switch: English by default, Telugu when the TV is set to Telugu and the device has a Telugu voice. A chime generated with WebAudio always plays (no audio files), so a device without the right voice still announces each call. Both languages live in `src/i18n/en.ts` and `src/i18n/te.ts`, with the same keys, checked by the type system and a unit test.
 
 ## Architecture
 
@@ -50,7 +50,7 @@ QueueLess asks nothing of the patient. Scan the QR on the slip and a page shows 
 | `/demo` | Desk, TV and patient phone side by side, on a private seeded clinic |
 | `/c/[clinic]/desk` | Front desk. Staff only. Issue, call next, skip, no-show, put back in line, close the day |
 | `/c/[clinic]/doctor` | Doctor console. Staff only. Call next, patient is in, skip, no-show, take a break |
-| `/c/[clinic]/display` | Public waiting-room TV. Full screen, wake lock, chime and Telugu call-out |
+| `/c/[clinic]/display` | Public waiting-room TV. Full screen, wake lock, chime and spoken call-out (English or Telugu) |
 | `/t/[tokenId]` | Public patient page by unguessable id, with a share image (`opengraph-image.tsx`) |
 | `/api/qr/[tokenId]` | PNG QR code for the slip |
 | `/api/clinics/[clinic]/state` | Polling feed: TV view, or staff view with the cookie |

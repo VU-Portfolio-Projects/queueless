@@ -17,7 +17,7 @@ const screens = [
   },
   {
     title: "Waiting-room TV",
-    body: "Numerals big enough to read from the back row, with a chime and a Telugu call-out for each token.",
+    body: "Numerals big enough to read from the back row, with a chime and a spoken call-out for each token. English by default, Telugu available.",
     href: `/c/${SHARED_CLINIC_SLUG}/display`,
     link: "Open the TV display",
   },
@@ -47,7 +47,7 @@ function HeroArt() {
           <span>Room 1</span>
         </div>
         <p className="mt-3 text-sm font-semibold text-tv-mute">
-          <span className="te">ఇప్పుడు</span> Now serving
+          Now serving
         </p>
         <p className="num text-[7.5rem] text-led">23</p>
         <p className="text-sm font-semibold text-tv-mute">Up next</p>
@@ -63,8 +63,8 @@ function HeroArt() {
           <p className="muted text-xs font-semibold">Your token at Sri Sai Clinic</p>
           <p className="num text-7xl text-[#d4372b]">27</p>
           <div className="slip-tear" />
-          <p className="te text-sm font-bold">మీ ముందు 3 మంది ఉన్నారు</p>
-          <p className="muted text-sm">3 people ahead, about 15 to 30 min</p>
+          <p className="text-sm font-bold">3 people ahead of you</p>
+          <p className="muted text-sm">About 15 to 30 min</p>
         </div>
       </div>
     </div>

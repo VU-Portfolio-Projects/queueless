@@ -1,8 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { enHints } from "@/i18n/en";
-import { teHints } from "@/i18n/te";
+import { en } from "@/i18n/en";
 import type { IssuedSlip } from "./use-queue-actions";
 
 /** The printable token slip: number, room and a QR to the patient's live page. */
@@ -37,8 +36,7 @@ export function SlipCard({
             unoptimized
             className="mx-auto rounded-md"
           />
-          <p className="muted mt-2 text-sm">{enHints.scanSlip}</p>
-          <p className="te muted text-sm">{teHints.scanSlip}</p>
+          <p className="muted mt-2 text-sm">{en.scanSlip}</p>
         </div>
       </div>
       <div className="no-print flex flex-wrap justify-center gap-2">

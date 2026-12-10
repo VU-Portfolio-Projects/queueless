@@ -1,6 +1,9 @@
 // Every Telugu string in QueueLess lives in this file, so it can be reviewed
-// in one sitting. The English partner of each line is in ./en.ts under the
-// same key. Numbers are passed in as digits (27), not spelled out.
+// in one sitting. English (./en.ts) is the default; these are shown instead,
+// one language at a time, when a device chooses Telugu on the patient page or
+// the TV. Same keys, same order. Numbers are passed in as digits (27).
+
+import type { Strings } from "./en";
 
 export const te = {
   // Patient page (/t/[tokenId])
@@ -40,9 +43,7 @@ export const te = {
   // Spoken by the TV when a token is called.
   callOut: (number: number, room: string) =>
     `టోకెన్ నంబర్ ${number}. గది ${room}కి రండి.`,
-} as const;
 
-// Shown at the bottom of the TV and on the printed slip.
-export const teHints = {
+  // TV footer.
   scanSlip: "స్లిప్‌పై ఉన్న QR స్కాన్ చేసి మీ వంతు ఎప్పుడో ఫోన్‌లో చూడండి.",
-} as const;
+} as const satisfies Strings;

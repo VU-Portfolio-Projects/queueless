@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/client/live";
 import { announce, teluguVoice, unlockAudio } from "@/client/sound";
-import { en, enHints } from "@/i18n/en";
-import { te, teHints } from "@/i18n/te";
+import { useStrings } from "@/client/lang";
+import type { Strings } from "@/i18n/en";
 import type { PublicDoctor, PublicState } from "@/lib/queue-view";
 import { ConnectionNote } from "./connection-note";
+import { LanguageToggle } from "./language-toggle";
 
-function DoctorColumn({ doctor, compact }: { doctor: PublicDoctor; compact: boolean }) {
+function DoctorColumn({ doctor, compact, t }: { doctor: PublicDoctor; compact: boolean; t: Strings }) {
   const closed = doctor.status === "closed";
   return (
     <section
@@ -18,18 +19,17 @@ function DoctorColumn({ doctor, compact }: { doctor: PublicDoctor; compact: bool
       <header className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-[clamp(1rem,5cqw,2.25rem)] text-tv-ink">{doctor.name}</h2>
         <p className="text-[clamp(1rem,5cqw,2.25rem)] font-bold text-tv-mute">
-          {en.room(doctor.room)} <span className="te">{te.room(doctor.room)}</span>
+          {t.room(doctor.room)}
         </p>
       </header>
 
       <p className="mt-[3cqw] text-[clamp(0.875rem,3.6cqw,1.75rem)] font-semibold text-tv-mute">
-        <span className="te">{te.tvNowServing}</span> {en.tvNowServing}
+        {t.tvNowServing}
       </p>
       <div className="overflow-hidden" aria-live="polite" aria-atomic>
         {closed ? (
           <p className="py-[6cqw] text-[clamp(1.5rem,9cqw,4.5rem)] font-extrabold text-tv-mute">
-            <span className="te block">{te.tvClosed}</span>
-            {en.tvClosed}
+            {t.tvClosed}
           </p>
         ) : (
           <p
@@ -47,15 +47,14 @@ function DoctorColumn({ doctor, compact }: { doctor: PublicDoctor; compact: bool
           role="status"
           className="mt-[2cqw] rounded-xl bg-[#3a2f0f] px-[3cqw] py-[2cqw] text-[clamp(1rem,4.4cqw,2rem)] font-bold text-[#ffd76a]"
         >
-          <span className="te block">{te.tvOnBreak}</span>
-          {en.tvOnBreak}
+          {t.tvOnBreak}
         </p>
       )}
 
       {!closed && (
         <div className="mt-auto pt-[4cqw]">
           <p className="text-[clamp(0.875rem,3.6cqw,1.75rem)] font-semibold text-tv-mute">
-            <span className="te">{te.tvUpNext}</span> {en.tvUpNext}
+            {t.tvUpNext}
           </p>
           {doctor.upNext.length ? (
             <ol className="flex flex-wrap gap-x-[5cqw] gap-y-1" data-testid="tv-next">
@@ -72,7 +71,7 @@ function DoctorColumn({ doctor, compact }: { doctor: PublicDoctor; compact: bool
             </ol>
           ) : (
             <p className="text-[clamp(1rem,5cqw,2.25rem)] font-bold text-tv-mute" data-testid="tv-next">
-              <span className="te">{te.tvNobody}</span> {en.tvNobody}
+              {t.tvNobody}
             </p>
           )}
         </div>
@@ -82,8 +81,9 @@ function DoctorColumn({ doctor, compact }: { doctor: PublicDoctor; compact: bool
 }
 
 /**
- * The waiting-room board. Plays the chime and Telugu call-out when a doctor's
- * "now serving" number changes, once sound has been switched on by a tap.
+ * The waiting-room board, in English unless this device chose Telugu. Plays
+ * the chime and a spoken call-out in that language when a doctor's "now
+ * serving" number changes, once sound has been switched on by a tap.
  */
 export function DisplayBoard({
   state,
@@ -94,6 +94,7 @@ export function DisplayBoard({
   soundOn: boolean;
   compact?: boolean;
 }) {
+  const { lang, t } = useStrings();
   const previous = useRef<Map<string, number | null> | null>(null);
   useEffect(() => {
     const seen = previous.current;
@@ -102,11 +103,11 @@ export function DisplayBoard({
     if (!seen || !soundOn) return;
     for (const d of state.doctors) {
       if (d.nowServing !== null && seen.has(d.id) && seen.get(d.id) !== d.nowServing) {
-        announce(te.callOut(d.nowServing, d.room));
+        announce(t.callOut(d.nowServing, d.room), lang);
         break; // One announcement at a time.
       }
     }
-  }, [state, soundOn]);
+  }, [state, soundOn, t, lang]);
 
   if (state.doctors.length === 0) {
     return (
@@ -117,12 +118,14 @@ export function DisplayBoard({
   }
   return (
     <div
+      lang={lang}
+      data-lang={lang}
       className={`grid flex-1 gap-[clamp(0.5rem,1.5vw,1.5rem)] ${
         compact || state.doctors.length === 1 ? "" : "landscape:md:grid-cols-2"
-      }`}
+      } ${lang === "te" ? "te" : ""}`}
     >
       {state.doctors.map((d) => (
-        <DoctorColumn key={d.id} doctor={d} compact={compact} />
+        <DoctorColumn key={d.id} doctor={d} compact={compact} t={t} />
       ))}
     </div>
   );
@@ -145,6 +148,7 @@ function Clock() {
 /** The full-screen TV page: live data, "Start display" tap, wake lock. */
 export function LiveDisplay({ initial }: { initial: PublicState }) {
   const live = useLive(`/api/clinics/${initial.clinic.slug}/state`, initial);
+  const { lang, t } = useStrings();
   const [started, setStarted] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [hasVoice, setHasVoice] = useState<boolean | null>(null);
@@ -192,7 +196,8 @@ export function LiveDisplay({ initial }: { initial: PublicState }) {
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         <h1 className="text-[clamp(1.25rem,3vw,2.5rem)]">{live.data.clinic.name}</h1>
         <div className="flex items-center gap-4">
-          {live.status.failing && <ConnectionNote status={live.status} telugu />}
+          {live.status.failing && <ConnectionNote status={live.status} lang={lang} />}
+          <LanguageToggle dark />
           <Clock />
         </div>
       </header>
@@ -202,10 +207,10 @@ export function LiveDisplay({ initial }: { initial: PublicState }) {
       </main>
 
       <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[clamp(0.8rem,1.5vw,1.25rem)] text-tv-mute">
-        <p>
-          <span className="te">{teHints.scanSlip}</span> {enHints.scanSlip}
+        <p lang={lang} className={lang === "te" ? "te" : ""}>
+          {t.scanSlip}
         </p>
-        {started && soundOn && hasVoice === false && (
+        {started && soundOn && lang === "te" && hasVoice === false && (
           <p>No Telugu voice on this device, so calls play a chime only.</p>
         )}
       </footer>
@@ -222,8 +227,9 @@ export function LiveDisplay({ initial }: { initial: PublicState }) {
               Waiting-room display
             </h2>
             <p className="text-tv-mute">
-              Starting goes full screen, keeps the screen awake, and plays a chime with a Telugu
-              call-out each time a token is called.
+              Starting goes full screen, keeps the screen awake, and plays a chime with a spoken
+              call-out each time a token is called. The call-out is in English, or in Telugu when
+              the display is set to తెలుగు.
             </p>
             <button type="button" className="btn btn-red btn-big on-red" autoFocus onClick={() => start(true)}>
               Start display
