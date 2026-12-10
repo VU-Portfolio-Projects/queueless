@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "functions": {
+    "src/app/api/nightly-reset/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "nightly-reset": {
+      "schedule": "0 2 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/nightly-reset"
+    }
+  }
+}
